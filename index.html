@@ -1853,14 +1853,19 @@
 
                     let x = startX;
                     for (const item of active) {
-                        // Outer gold halo (rounded square)
-                        ctx.save();
-                        ctx.shadowColor = theme.gold;
-                        ctx.shadowBlur = 26;
+                        // Outer gold halo (fast radial gradient instead of slow per-frame shadowBlur)
+                        const cx = x + r;
+                        const halo = ctx.createRadialGradient(cx, cy, r * 0.7, cx, cy, r + 26);
+                        halo.addColorStop(0, "rgba(229, 193, 88, 0.55)");
+                        halo.addColorStop(1, "rgba(229, 193, 88, 0)");
+                        ctx.fillStyle = halo;
+                        ctx.beginPath();
+                        ctx.arc(cx, cy, r + 26, 0, Math.PI * 2);
+                        ctx.fill();
+
                         roundRectPath(ctx, x, crestY, size, size, 22);
                         ctx.fillStyle = "#fffaf0";
                         ctx.fill();
-                        ctx.restore();
 
                         // Double metallic gold border
                         roundRectPath(ctx, x, crestY, size, size, 22);
@@ -1931,6 +1936,20 @@
             return { cur: list[idx], next: list[nextIdx], mix, zoom };
         }
 
+        const blurredBgCache = new WeakMap();
+        function getBlurredBg(img) {
+            if (blurredBgCache.has(img)) return blurredBgCache.get(img);
+            const off = document.createElement("canvas");
+            off.width = 240;
+            off.height = 140;
+            const octx = off.getContext("2d");
+            octx.filter = "blur(8px) brightness(0.62)";
+            drawCoverImage(octx, img, -12, -12, off.width + 24, off.height + 24, 1.05);
+            octx.filter = "none";
+            blurredBgCache.set(img, off);
+            return off;
+        }
+
         function drawSlideshowInRect(ctx, slide, x, y, w, h, radius, alpha = 1, mode = "cover") {
             if (!slide) return;
             ctx.save();
@@ -1940,29 +1959,21 @@
             }
 
             if (mode === "blur-fit") {
-                // Blurred cover fill for square / portrait / non-landscape photos
-                ctx.save();
-                ctx.filter = "blur(24px) brightness(0.62)";
+                // Pre-cached blurred cover fill (instant, zero per-frame filter cost)
                 ctx.globalAlpha = alpha * (1 - slide.mix);
-                drawCoverImage(ctx, slide.cur, x - 24, y - 24, w + 48, h + 48, 1.08);
+                ctx.drawImage(getBlurredBg(slide.cur), x, y, w, h);
                 if (slide.next && slide.mix > 0) {
                     ctx.globalAlpha = alpha * slide.mix;
-                    drawCoverImage(ctx, slide.next, x - 24, y - 24, w + 48, h + 48, 1.08);
+                    ctx.drawImage(getBlurredBg(slide.next), x, y, w, h);
                 }
-                ctx.filter = "none";
-                ctx.restore();
 
                 // Sharp fitted photo centered on top
-                ctx.save();
-                ctx.shadowColor = "rgba(0, 0, 0, 0.55)";
-                ctx.shadowBlur = 20;
                 ctx.globalAlpha = alpha * (1 - slide.mix);
                 drawContainImage(ctx, slide.cur, x, y, w, h, slide.zoom);
                 if (slide.next && slide.mix > 0) {
                     ctx.globalAlpha = alpha * slide.mix;
                     drawContainImage(ctx, slide.next, x, y, w, h, 1.0);
                 }
-                ctx.restore();
             } else {
                 ctx.globalAlpha = alpha * (1 - slide.mix);
                 drawCoverImage(ctx, slide.cur, x, y, w, h, slide.zoom);
@@ -3160,16 +3171,12 @@
 
         shareVideoWaBtn.addEventListener("click", async () => {
             if (state.exporting) return;
-            state.exporting = true;
-            exportMp4Btn.disabled = true;
-            shareVideoWaBtn.disabled = true;
+            const cacheKey = getVideoCacheKey();
+            const caption = `${state.greetingPrefix}, ${state.recipient}! ✨ — ${state.sender}`;
 
-            try {
-                const { blob, filename } = await generateVideoBlob();
-                const file = new File([blob], filename, { type: blob.type || "video/mp4" });
-                const caption = `${state.greetingPrefix}, ${state.recipient}! ✨ — ${state.sender}`;
-
-                let sharedNatively = false;
+            // Fast path: if video is already cached, invoke navigator.share immediately within user gesture
+            if (cachedVideo && cachedVideo.key === cacheKey) {
+                const file = new File([cachedVideo.blob], cachedVideo.filename, { type: cachedVideo.blob.type || "video/mp4" });
                 if (navigator.canShare && navigator.canShare({ files: [file] })) {
                     try {
                         await navigator.share({
@@ -3177,20 +3184,49 @@
                             title: `${state.greetingPrefix}, ${state.recipient}!`,
                             text: caption
                         });
-                        sharedNatively = true;
+                        shareVideoWaBtn.textContent = "📲 Share Video on WhatsApp";
                         statusText.textContent = "Shared video via your device share sheet.";
+                        return;
                     } catch (shareErr) {
-                        if (shareErr?.name === "AbortError") {
-                            sharedNatively = true;
-                        }
+                        if (shareErr?.name === "AbortError") return;
+                    }
+                }
+                downloadBlob(cachedVideo.blob, cachedVideo.filename);
+                openWhatsApp(caption);
+                statusText.textContent = `Downloaded ${cachedVideo.filename}. Attach the video in WhatsApp to send!`;
+                return;
+            }
+
+            state.exporting = true;
+            exportMp4Btn.disabled = true;
+            shareVideoWaBtn.disabled = true;
+
+            try {
+                const { blob, filename } = await generateVideoBlob();
+                const file = new File([blob], filename, { type: blob.type || "video/mp4" });
+
+                if (navigator.canShare && navigator.canShare({ files: [file] })) {
+                    try {
+                        await navigator.share({
+                            files: [file],
+                            title: `${state.greetingPrefix}, ${state.recipient}!`,
+                            text: caption
+                        });
+                        shareVideoWaBtn.textContent = "📲 Share Video on WhatsApp";
+                        statusText.textContent = "Shared video via your device share sheet.";
+                        return;
+                    } catch (shareErr) {
+                        if (shareErr?.name === "AbortError") return;
+                        // User gesture expired during encoding; prompt single tap to share cached video immediately
+                        shareVideoWaBtn.textContent = "📲 Tap to Share Ready Video!";
+                        statusText.textContent = "Video is ready! Tap 'Tap to Share Ready Video!' above to open WhatsApp share.";
+                        return;
                     }
                 }
 
-                if (!sharedNatively) {
-                    downloadBlob(blob, filename);
-                    openWhatsApp(caption);
-                    statusText.textContent = `Downloaded ${filename} and opened WhatsApp. Attach the downloaded video file in the chat to send it! (Click 'Share Video on WhatsApp' again to use native share directly now that the video is cached.)`;
-                }
+                downloadBlob(blob, filename);
+                openWhatsApp(caption);
+                statusText.textContent = `Downloaded ${filename}. Attach the downloaded video file in WhatsApp to send it!`;
             } catch (err) {
                 statusText.textContent = `Video share failed: ${err.message || err}`;
             } finally {
