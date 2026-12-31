@@ -1,0 +1,60 @@
+{
+  "songs": [
+    {
+      "id": "music1",
+      "audio": "music1.mp3",
+      "image": "Aalaporan_Thamizhan.jpg",
+      "name": "Aalaporan Thamizhan from Mersal",
+      "song": "Aalaporan Thamizhan",
+      "movie": "Mersal"
+    },
+    {
+      "id": "music9",
+      "audio": "music9.mp3",
+      "image": "music9.jpg",
+      "name": "Happy New Year Tamil Status from New Year 2027",
+      "song": "Happy New Year Tamil Status",
+      "movie": "New Year 2027 • sugu_efx"
+    },
+    {
+      "id": "music10",
+      "audio": "music10.mp3",
+      "image": "music10.jpg",
+      "name": "Festive Track 10 from Tamil Audio",
+      "song": "Festive Track 10",
+      "movie": "Tamil Audio"
+    },
+    {
+      "id": "music11",
+      "audio": "music11.mp3",
+      "image": "music11.jpg",
+      "name": "Festive Track 11 from Tamil Audio",
+      "song": "Festive Track 11",
+      "movie": "Tamil Audio"
+    },
+    {
+      "id": "music12",
+      "audio": "music12.mp3",
+      "image": "music12.jpg",
+      "name": "Sakalakala Vallavan Theme from Sakalakala Vallavan",
+      "song": "Sakalakala Vallavan Theme",
+      "movie": "Sakalakala Vallavan"
+    },
+    {
+      "id": "music13",
+      "audio": "music13.mp3",
+      "image": "music 13.jpg",
+      "name": "Raga of Revenge from DC",
+      "song": "Raga of Revenge",
+      "movie": "DC"
+    },
+    {
+      "id": "music14",
+      "audio": "music14.mp3",
+      "image": "music14.jpg",
+      "name": "Pazhani Malai Deva Andavane from Devotional",
+      "song": "Pazhani Malai Deva Andavane",
+      "movie": "Devotional"
+    }
+  ]
+}
