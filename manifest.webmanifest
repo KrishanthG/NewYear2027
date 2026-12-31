@@ -1,0 +1,25 @@
+{
+  "name": "Happy New Year 2027 — Greeting Card",
+  "short_name": "New Year 2027",
+  "description": "Tech Meets Tradition • Interactive 1080x1920 New Year Greeting Card, Slideshow & MP4 Exporter",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#050914",
+  "theme_color": "#050914",
+  "icons": [
+    {
+      "src": "./assets/tt.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./assets/tt.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

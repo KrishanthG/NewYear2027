@@ -5,6 +5,9 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>Happy New Year 2027 — Tech Meets Tradition</title>
+    <meta name="theme-color" content="#050914" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="assets/tt.png" />
     <meta property="og:title" content="Happy New Year 2027 — Personalized Invite" />
     <meta property="og:description" content="Tap to open your personalized 2027 New Year greeting card." />
     <meta property="og:type" content="website" />
@@ -975,6 +978,13 @@
                     <div id="progressBar" class="progress-bar"></div>
                 </div>
             </div>
+            <div id="waFallbackBar" class="brand-assets" style="display:none; margin-top:10px; margin-bottom:0; justify-content:space-between; border-color: rgba(229, 193, 88, 0.45);">
+                <span style="color:var(--gold-bright);">Popup blocked by browser:</span>
+                <div class="btn-row">
+                    <a id="waFallbackLink" href="https://wa.me/" target="_blank" rel="noopener noreferrer" class="btn-ghost" style="text-decoration:none; color:var(--gold-bright); border-color:var(--gold);">Open WhatsApp Now ↗</a>
+                    <button id="waFallbackCopyBtn" class="btn-ghost" type="button">Copy Message</button>
+                </div>
+            </div>
             <div id="statusText" class="status" role="status" aria-live="polite"></div>
         </section>
     </main>
@@ -1170,6 +1180,14 @@
 
         const FALLBACK_SONGS = [
             { id: "music1", audio: "music1.mp3", image: "Aalaporan_Thamizhan.jpg", name: "Aalaporan Thamizhan from Mersal", song: "Aalaporan Thamizhan", movie: "Mersal" },
+            { id: "music2", audio: "music2.mp3", image: "pongalo.jpg", name: "Pongalo Pongal from Mahanadhi", song: "Pongalo Pongal", movie: "Festive Classic" },
+            { id: "music-bogi", audio: "music-bogi.mp3", image: "margazhi thaan2.jpg", name: "Bogi Ithu from Festive Mix", song: "Bogi Ithu", movie: "Festive Mix" },
+            { id: "music3", audio: "music3.mp3", image: "margazhi thaan.jpg", name: "Margazhi Thaan from Festive Mix", song: "Margazhi Thaan", movie: "Festive Mix" },
+            { id: "music4", audio: "music4.mp3", image: "pokkiri pongal.jpg", name: "Pokkiri Pongal from Pokkiri", song: "Pokkiri Pongal", movie: "Pokkiri" },
+            { id: "music5", audio: "music5.mp3", image: "chikitu.jpg", name: "Chikitu Vibe from Coolie", song: "Chikitu Vibe", movie: "Coolie • Trending" },
+            { id: "music6", audio: "music6.mp3", image: "jailer announce.jpg", name: "Jailer Announcement BGM from Jailer", song: "Jailer Announcement BGM", movie: "Jailer • Trending" },
+            { id: "music7", audio: "music7.mp3", image: "mankatha.jpeg", name: "Mankatha Theme from Mankatha", song: "Mankatha Theme", movie: "Mankatha • Trending" },
+            { id: "music8", audio: "music8.mp3", image: "whistle podu.jpg", name: "Whistle Podu (Start Music) from GOAT", song: "Whistle Podu (Start Music)", movie: "GOAT • Trending" },
             { id: "music9", audio: "music9.mp3", image: "music9.jpg", name: "Happy New Year Tamil Status from New Year 2027", song: "Happy New Year Tamil Status", movie: "New Year 2027 • sugu_efx" },
             { id: "music10", audio: "music10.mp3", image: "music10.jpg", name: "Festive Track 10 from Tamil Audio", song: "Festive Track 10", movie: "Tamil Audio" },
             { id: "music11", audio: "music11.mp3", image: "music11.jpg", name: "Festive Track 11 from Tamil Audio", song: "Festive Track 11", movie: "Tamil Audio" },
@@ -1236,6 +1254,9 @@
         const copyLinkBtn = document.getElementById("copyLinkBtn");
         const progressWrap = document.getElementById("progressWrap");
         const progressBar = document.getElementById("progressBar");
+        const waFallbackBar = document.getElementById("waFallbackBar");
+        const waFallbackLink = document.getElementById("waFallbackLink");
+        const waFallbackCopyBtn = document.getElementById("waFallbackCopyBtn");
         const statusText = document.getElementById("statusText");
         const assetStatus = document.getElementById("assetStatus");
 
@@ -3107,12 +3128,34 @@
             return url.toString();
         }
 
+        let lastWaText = "";
+
         function openWhatsApp(text) {
             const waUrl = `https://wa.me/?text=${encodeURIComponent(text)}`;
+            lastWaText = text;
+            waFallbackLink.href = waUrl;
             const win = window.open(waUrl, "_blank", "noopener,noreferrer");
-            if (!win) {
-                location.href = waUrl;
+            if (!win || win.closed || typeof win.closed === "undefined") {
+                waFallbackBar.style.display = "flex";
+                statusText.textContent = "Your browser blocked the WhatsApp popup. Tap 'Open WhatsApp Now ↗' below!";
+                return false;
             }
+            waFallbackBar.style.display = "none";
+            return true;
+        }
+
+        waFallbackCopyBtn.addEventListener("click", async () => {
+            if (!lastWaText) return;
+            try {
+                await navigator.clipboard.writeText(lastWaText);
+                statusText.textContent = "WhatsApp message copied to clipboard!";
+            } catch {
+                statusText.textContent = lastWaText;
+            }
+        });
+
+        if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
+            navigator.serviceWorker.register("./sw.js").catch(() => { });
         }
 
         shareVideoWaBtn.addEventListener("click", async () => {
